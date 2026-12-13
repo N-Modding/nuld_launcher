@@ -85,15 +85,7 @@ static void frame(float x, float y, float w, float h, int t, unsigned rgb, float
 	gfx_rect(X, Y + t, t, Hg - 2 * t, rgb), gfx_rect(X + Wd - t, Y + t, t, Hg - 2 * t, rgb);
 	gfx_alpha(0x80);
 }
-static void wordmark(float cx, float cy, float cap, unsigned ink, unsigned slash, float a) // the mark and NULD in Michroma
-{
-	float r = cap * 0.6875f, gap = cap * 0.42f, x = cx - (2 * r + gap + splash_vtext_w(&vfont_michroma, cap, 0.06f, "NULD")) / 2;
-	if (a <= 0.01f) return;
-	gfx_alpha((int)(0x80 * clampf(a)));
-	splash_mark(x + r, cy, r, ink, slash);
-	splash_vtext(&vfont_michroma, x + 2 * r + gap, cy + cap / 2, cap, 0.06f, "NULD", ink);
-	gfx_alpha(0x80);
-}
+static void wordmark(float cx, float cy, float a) { splash_logo(cx, cy, a); } // the N-Modding logo
 
 // ---- a dithered backdrop, one at a time: a left half to mirror (1) or a 64-px strip to repeat (2) ----
 static unsigned short *pic;
@@ -231,7 +223,7 @@ static float cristal_splash(float u)
 	gfx_alpha((int)(0x1C * k)), gfx_glow(100 + (int)(frac(u * 0.25f) * 1300) - 100, y - 60, 200, 320, WHITE, WHITE);
 	lights_off();
 	gfx_scissor(0, 0, W - 1, H - 1);
-	wordmark(640, y + 100, 60, WHITE, 0xFFB454, k);
+	wordmark(640, y + 100, k);
 	return k;
 }
 static void cristal_launch(float u)
@@ -288,7 +280,7 @@ static float aurora_splash(float u)
 	float k = ease((u - 1) / 1.2f);
 	tick();
 	aurora_sky(ease(u / 3.5f)); // the curtains come up out of a dark sky
-	wordmark(640, 300, 72, 0xEEF2FF, 0x7CF5D6, k);
+	wordmark(640, 300, k);
 	return k;
 }
 static void aurora_launch(float u)
@@ -359,7 +351,7 @@ static float liquid_splash(float u) // sunrise: the sun comes up out of the wate
 	tick();
 	liquid_scene(mix(790, 360, k));
 	gfx_alpha((int)(0x80 * 0.7f * (1 - k))), gfx_rect(0, 0, W, H, 0x04081A), gfx_alpha(0x80);
-	wordmark(640, 596, 52, WHITE, 0x7FF0E0, w);
+	wordmark(640, 576, w);
 	return w;
 }
 static void liquid_launch(float u) // sunset
@@ -411,7 +403,7 @@ static float onda_splash(float u) // the ground drifts through every colour
 	}
 	tick();
 	onda_scene(c);
-	wordmark(640, 280, 70, WHITE, 0xC8D2E6, k);
+	wordmark(640, 280, k);
 	return k;
 }
 static void onda_launch(float u) // a thread of light runs across
@@ -481,7 +473,7 @@ static float orbit_splash(float u)
 	float w = ease((u - 1.8f) / 1);
 	tick();
 	orbit_scene(310, u);
-	wordmark(640, 300, 72, 0xEEF3FF, IRIS, w);
+	wordmark(640, 300, w);
 	return w;
 }
 static void orbit_launch(float u) // a light going round the mark
@@ -544,15 +536,14 @@ static float st4(float n) { return ceilf(clampf(n) * 4) / 4; } // four hard step
 static float tech_splash(float u) // a band of colour snaps open and the name is pushed in from the side, in steps
 {
 	int hg = (int)(280 * st4(u / 0.3f)), top = 290 - hg / 2;
-	float sl = (1 - st4((u - 0.3f) / 0.3f)) * 1300, cap = 130, ww = splash_vtext_w(&vfont_archivo_heavy, cap, 0.02f, "NULD"), x0 = 640 - (150 + 40 + ww) / 2;
+	float sl = (1 - st4((u - 0.3f) / 0.3f)) * 1300;
 	tick();
 	gfx_alpha(0x80), gfx_rect(0, 0, W, H, TK);
 	if (hg <= 0) return 0;
 	gfx_rect(0, top, W, hg, TY);
 	if (hg > 40) hazard(top), hazard(top + hg - 12);
 	gfx_scissor(0, top, W - 1, top + hg - 1);
-	splash_mark(x0 + 75 - sl, 290, 75, TK, 0xFF5A36);
-	splash_vtext(&vfont_archivo_heavy, x0 + 190 + sl, 290 + cap / 2, cap, 0.02f, "NULD", TK);
+	splash_logo(640 - sl, 290, 1);
 	gfx_scissor(0, 0, W - 1, H - 1);
 	return u > 0.7f;
 }
@@ -621,7 +612,7 @@ static float wire_splash(float u)
 	tick();
 	terrain(1 + 1.3f * kick(now));
 	lights_on(), cube(640, 300, 170 * ease(u / 1.2f), now * 0.6f, scale(CYAN, 0.5f)), lights_off();
-	wordmark(644 + j, 300, 74, MAGENTA, MAGENTA, k * 0.9f), wordmark(640, 300, 74, 0xE8FBFF, CYAN, k);
+	wordmark(644 + j, 300, k * 0.9f), wordmark(640, 300, k);
 	return k;
 }
 static void wire_launch(float u)
@@ -674,7 +665,7 @@ static float neuro_splash(float u) // a flat line, then the drop (on the sound's
 	meter(60, drop ? (int)((0.2f + 0.8f * e) * 96) : 2), meter(656, drop ? (int)((0.2f + 0.8f * e) * 96) : 2);
 	if (drop) {
 		gfx_rect(330, 226, 620, 150, 0x0B0A0A);
-		wordmark(640, 300, 76, 0xF2EFEA, EMBER, 1);
+		wordmark(640, 300, 1);
 		if (f < 0.25f) gfx_alpha((int)(0x40 * (1 - f / 0.25f))), gfx_rect(0, 0, W, H, 0xFFF0E6), gfx_alpha(0x80);
 	}
 	return ease(u / 0.6f);
@@ -735,7 +726,7 @@ static void fos_sel(float x, float y, float w, float h, float f, int front)
 }
 static float fos_splash(float u) // a boot log types itself out, then the name
 {
-	static const char *const log[5] = {"NULD BIOS", "EE R5900  294.912 MHz ............ OK", "RAM  32 MB ....................... OK",
+	static const char *const log[5] = {"N-MODDING BIOS", "EE R5900  294.912 MHz ............ OK", "RAM  32 MB ....................... OK",
 	                                   "GS  1280 x 720 ................... OK", "USB MASS ......................... OK"};
 	float w = ease((u - 2.6f) / 0.6f);
 	int rows = 0;
@@ -749,7 +740,7 @@ static float fos_splash(float u) // a boot log types itself out, then the name
 		gfx_text(&gfx_font_mono, 96, 82 + i * 22, line, GREEN), rows = i + 1;
 	}
 	if ((int)(now * 2.5f) & 1) gfx_rect(96, 82 + rows * 22, 10, 16, GREEN);
-	wordmark(640, 300, 84, GREEN, GREEN, w);
+	wordmark(640, 300, w);
 	fos_over();
 	return w;
 }
@@ -785,7 +776,7 @@ static float papel_splash(float u) // two rules open from the centre and the nam
 	tick();
 	papel_ground();
 	gfx_rect(640 - len, 222, 2 * len, 1, INK), gfx_rect(640 - len, 380, 2 * len, 1, INK);
-	wordmark(640, 302, 76 * (1.14f - 0.14f * k), INK, RED, k);
+	wordmark(640, 302, k);
 	return ease((u - 1) / 0.5f);
 }
 static void papel_launch(float u) // an ink rule draws itself

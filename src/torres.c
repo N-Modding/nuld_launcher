@@ -215,11 +215,7 @@ float torres_splash(float u)
 	if (w > 0) gfx_alpha((int)(0x38 * w)), gfx_glow(260, 170, 760, 260, ORB, ORB); // a glow behind the name
 	lights_off();
 	if (w > 0) {
-		const float cap = 72, r = cap * 0.6875f, gap = cap * 0.42f;
-		float x = 640 - (2 * r + gap + splash_vtext_w(&vfont_michroma, cap, 0.06f, "NULD")) / 2;
-		gfx_alpha((int)(0x80 * w));
-		splash_mark(x + r, 300, r, INK, ICE);
-		splash_vtext(&vfont_michroma, x + 2 * r + gap, 300 + cap / 2, cap, 0.06f, "NULD", INK);
+		splash_logo(640, 300, w);
 		gfx_alpha(0x80);
 	}
 	return w;

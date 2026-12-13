@@ -5,6 +5,7 @@ void splash_start(void);              // draws until splash_stop; nothing else m
 void splash_msg(const char *s);       // the status line(s) under the logo ('\n' splits lines)
 void splash_stop(void);               // waits for the last frame
 // the screen itself, between gfx_begin and gfx_end, for a caller that draws its own frames (s: seconds)
+void splash_logo(float cx, float cy, float a); // the N-Modding logo, a: 0..1
 void splash_draw(float s);
 extern const char *splash_ver; // "1.0": the corner label and the hardware label
 void splash_mark(float cx, float cy, float r, unsigned ring, unsigned slash); // the ∅ mark (ring + slash), for other screens too

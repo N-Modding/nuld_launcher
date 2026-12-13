@@ -592,14 +592,17 @@ static void flush(void) // send what is queued (DMA only) and open a new A+D blo
 	cur_tex0 = 0;
 }
 
+static int keyed; // gfx_image_keyed: the texel's bit 15 is its alpha
+
 void gfx_image(const void *pix, int w, int h, int x, int y, int dw, int dh)
 {
 	if (slot < 0 || w > SLOT_W) return;
 	int scaled = dw != w || dh != h;
 	// TCC=0: alpha from the vertex. PATH3 keeps the order, so each band's upload cannot overwrite the slot before
 	// the previous band's quad is drawn (phase-2 design). DMA waits only.
-	unsigned long long tex0 = GS_SET_TEX0(slot >> 6, SLOT_W / 64, GS_PSM_16, log2up(SLOT_W), log2up(SLOT_H), 0, 0, 0,
+	unsigned long long tex0 = GS_SET_TEX0(slot >> 6, SLOT_W / 64, GS_PSM_16, log2up(SLOT_W), log2up(SLOT_H), keyed, 0, 0,
 	                                      0, 0, 0, 0);
+	if (keyed && room(1)) { PACK_GIFTAG(q, GS_SET_TEXA(0, 0, 0x80), GS_REG_TEXA); q++; } // A 0 -> 0, A 1 -> 0x80
 	for (int r0 = 0; r0 < h; r0 += SLOT_H) {
 		int bh = h - r0 < SLOT_H ? h - r0 : SLOT_H;
 		flush();
@@ -610,6 +613,13 @@ void gfx_image(const void *pix, int w, int h, int x, int y, int dw, int dh)
 		tquad16(tex0, x << 4, (y << 4) + r0 * dh * 16 / h, (x + dw) << 4, (y << 4) + (r0 + bh) * dh * 16 / h, 0, 0,
 		        w << 4, bh << 4, tint, tint, scaled);
 	}
+}
+
+void gfx_image_keyed(const void *pix, int w, int h, int x, int y)
+{
+	keyed = 1;
+	gfx_image(pix, w, h, x, y, w, h);
+	keyed = 0;
 }
 
 // IPU pictures (phase 15): the slot's 8 pages hold a 256x64 CT32 band; each band is sent as a DMA chain of

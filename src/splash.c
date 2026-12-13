@@ -66,14 +66,18 @@ void splash_mark(float cx, float cy, float r, unsigned ring, unsigned slash)
 	seg(cx - d, cy + d, cx + d, cy - d, t, slash);
 }
 
-// ---- the N-Modding logo (tools/nmod_logo.py), centred on (640, 300); dx shifts it for the glitch ----
+// ---- the N-Modding logo (tools/nmod_logo.py), 512x128 centred on (cx, cy); every theme's splash draws it ----
 static int blink(float s) { return (int)(s * 1.9f) & 1; }
-static void logo(float dx)
+void splash_logo(float cx, float cy, float a)
 {
 	static int synced;
+	if (a <= 0.01f) return;
 	if (!synced) SyncDCache((void *)nmod_logo, (u8 *)nmod_logo + sizeof(nmod_logo)), synced = 1; // read by DMA
-	for (int t = 0; t < 2; t++) gfx_image(nmod_logo[t], 256, 128, 384 + t * 256 + (int)dx, 236, 256, 128);
+	gfx_alpha((int)(0x80 * (a > 1 ? 1 : a)));
+	for (int t = 0; t < 2; t++) gfx_image_keyed(nmod_logo[t], 256, 128, (int)cx - 256 + t * 256, (int)cy - 64);
+	gfx_alpha(0x80);
 }
+static void logo(float dx) { splash_logo(640 + dx, 300, 1); }
 
 // ---- background ----
 void splash_floor(float s, unsigned rgb, int amax)
