@@ -205,19 +205,21 @@ void art_import(void)
 			snprintf(name, sizeof(name), "%s", strrchr(cv[i].path, '/') + 1);
 		else if (ps1) *name = 0; // no serial: by file name only
 		else continue;
-		// PS1 names tried in order: serial, XX.<name>.ELF (as OPL lists POPStarter games), <name> of the .VCD
-		char alt[2][88] = {"", ""};
+		// PS1 names tried in order: serial, <name>.ELF, XX.<name>.ELF (as OPL lists POPStarter games), <name> of the
+		// .VCD
+		char alt[3][88] = {"", "", ""};
 		if (ps1) {
 			const char *vcd = strrchr(cv[i].path, '/') + 1;
 			int len = (int)strlen(vcd) - 4; // without ".VCD"
 			snprintf(alt[0], sizeof(alt[0]), "XX.%.*s.ELF", len, vcd);
-			snprintf(alt[1], sizeof(alt[1]), "%.*s", len, vcd);
+			snprintf(alt[1], sizeof(alt[1]), "%.*s.ELF", len, vcd);
+			snprintf(alt[2], sizeof(alt[2]), "%.*s", len, vcd);
 		}
-		const char *ids[3] = {name, alt[0], alt[1]};
+		const char *ids[4] = {name, alt[1], alt[0], alt[2]};
 		const char *roots[2] = {homedev, src[(int)cv[i].src].root};
 		FILE *f = NULL;
 		for (int r = 0; r < 2 && !f; r++)
-			for (int e = 0; e < 6 && !f; e++) {
+			for (int e = 0; e < (ps1 ? 8 : 2) && !f; e++) { // PS2: one name
 				const char *id = ids[e / 2];
 				if (!*id) continue;
 				if (r && (!strcmp(roots[1], homedev) || src[(int)cv[i].src].type == SRC_HDL || on_catalog(i))) break; // not mounted
