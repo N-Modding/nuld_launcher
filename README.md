@@ -1,4 +1,4 @@
-# NULD — a game launcher for the PlayStation 2
+# NULD_Launcher — a game launcher for the PlayStation 2
 
 **English** · [Español](README.es.md) · [Português](README.pt-BR.md)
 
