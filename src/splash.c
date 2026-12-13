@@ -1,9 +1,6 @@
-// NULD loading screen for link.elf (2026-11-03): the "NULD — identidad" canvas drawn by the GS. A thread at a lower
-// priority than the main one draws it while the main thread sleeps in the IOP reset, DHCP, the HTTP connects and
-// the cover downloads: a perspective floor and a wire sphere (gfx_line, alpha fading with depth), the four logo
-// variants (A ring, B "$ nulld", C NULD//, D label) 3 s each with a glitch cut (the logo redrawn in scissored bands,
-// shifted), the status line with a blinking cursor, scanlines. The logo type is vector (logo_data.c, tools/logo.py):
-// the real Michroma / Archivo / IBM Plex Mono outlines, which no atlas has room for at these sizes.
+// Loading screen (N-Modding build of NULD). A thread at a lower priority than the main one draws it while the main
+// thread sleeps in the IOP reset, DHCP, the HTTP connects and the cover downloads: a perspective floor, the N-Modding
+// logo (nmod_logo.h) with a glitch cut every 3 s, the status line with a blinking cursor, scanlines.
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -12,6 +9,7 @@
 #include <kernel.h>
 #include "gfx.h"
 #include "splash.h"
+#include "nmod_logo.h"
 
 #define BG 0x06070A
 #define FG 0xE6E8EC
@@ -68,46 +66,14 @@ void splash_mark(float cx, float cy, float r, unsigned ring, unsigned slash)
 	seg(cx - d, cy + d, cx + d, cy - d, t, slash);
 }
 
-// ---- the four variants (canvas board "Logo alterno"), centred on (640, 300); dx shifts them for the glitch ----
+// ---- the N-Modding logo (tools/nmod_logo.py), centred on (640, 300); dx shifts it for the glitch ----
 static int blink(float s) { return (int)(s * 1.9f) & 1; }
-static void variant(int k, float dx, float s)
+static void logo(float dx)
 {
-	if (k == 0) { // A: the ring + NULD in Michroma (128 px type: 96 px caps)
-		float cap = 96, ww = splash_vtext_w(&vfont_michroma, cap, 0.06f, "NULD"), x = 640 - (132 + 40 + ww) / 2 + dx;
-		splash_mark(x + 66, 300, 66, FG, ACID);
-		splash_vtext(&vfont_michroma, x + 172, 300 + cap / 2, cap, 0.06f, "NULD", FG);
-	} else if (k == 1) { // B: $ nulld in IBM Plex Mono 500 (132 px type) + a block cursor
-		float fs = 132, cap = fs * vfont_plex_medium.cap / vfont_plex_medium.upm, base = 300 + cap / 2;
-		float ww = splash_vtext_w(&vfont_plex_medium, cap, -0.02f, "$ nulld"), x = 640 - (ww + 0.52f * fs) / 2 + dx;
-		splash_vtext(&vfont_plex_medium, x, base, cap, -0.02f, "$", ACID);
-		splash_vtext(&vfont_plex_medium, x + splash_vtext_w(&vfont_plex_medium, cap, -0.02f, "$ ") - 0.02f * fs, base, cap, -0.02f, "nulld", FG);
-		if (!blink(s)) gfx_rect((int)(x + ww + 0.08f * fs), (int)(base - cap), (int)(0.44f * fs), (int)(cap + 0.1f * fs), ACID);
-	} else if (k == 2) { // C: NULD// in Archivo 800 at 125 % (132 px type)
-		float cap = 132 * 0.686f, ww = splash_vtext_w(&vfont_archivo_heavy, cap, 0.02f, "NULD//"), x = 640 - ww / 2 + dx;
-		float wn = splash_vtext_w(&vfont_archivo_heavy, cap, 0.02f, "NULD") + 0.02f * 132;
-		splash_vtext(&vfont_archivo_heavy, x, 300 + cap / 2, cap, 0.02f, "NULD", FG);
-		splash_vtext(&vfont_archivo_heavy, x + wn, 300 + cap / 2, cap, 0.02f, "//", ACID);
-	} else { // D: the hardware label
-		int bw = 680, x = 300 + (int)dx, y = 196, top = 150, bot = 64;
-		gfx_rect(x, y, bw, 2, FG), gfx_rect(x, y + top + bot, bw, 2, FG);
-		gfx_rect(x, y, 2, top + bot + 2, FG), gfx_rect(x + bw - 2, y, 2, top + bot + 2, FG);
-		gfx_rect(x, y + top, bw, 2, FG);
-		splash_mark(x + 34 + 52, y + top / 2 + 2, 52, FG, ACID);
-		float cap = 88 * 0.686f;
-		splash_vtext(&vfont_archivo_heavy, x + 34 + 104 + 32, y + top / 2 + 2 + cap / 2, cap, 0.02f, "NULD", FG);
-		static const unsigned char bars[30] = {3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 1, 2, 4, 1, 3, 1, 2, 2, 1, 4, 1, 1, 3, 1, 2, 1, 4, 2, 1, 3};
-		int bx = x + 18;
-		for (int i = 0; i < 30; i++) gfx_rect(bx, y + top + 14, bars[i], bot - 26, FG), bx += bars[i] + 2;
-		gfx_rect(bx + 14, y + top, 2, bot, FG);
-		gfx_text(&gfx_font_mono, bx + 32, y + top + 12, "SCPH-75001 · EE 294.912 MHz", 0xC9CED6);
-		char v[48];
-		snprintf(v, sizeof(v), "v%s · 2026 · nuld.local", splash_ver);
-		gfx_text(&gfx_font_mono, bx + 32, y + top + 34, v, ACID);
-		int sx = x + (int)fmodf(s * 175, (float)bw); // the scanner passing over the label
-		gfx_alpha(0x60), gfx_rect(sx, y + 2, 2, top + bot - 2, ACID), gfx_alpha(0x80);
-	}
+	static int synced;
+	if (!synced) SyncDCache((void *)nmod_logo, (u8 *)nmod_logo + sizeof(nmod_logo)), synced = 1; // read by DMA
+	for (int t = 0; t < 2; t++) gfx_image(nmod_logo[t], 256, 128, 384 + t * 256 + (int)dx, 236, 256, 128);
 }
-static const int variant_top[4] = {230, 232, 252, 190}, variant_bot[4] = {370, 372, 348, 420};
 
 // ---- background ----
 void splash_floor(float s, unsigned rgb, int amax)
@@ -127,24 +93,6 @@ void splash_floor(float s, unsigned rgb, int amax)
 	for (int i = -14; i <= 14; i++) // depth lines to the vanishing point
 		gfx_line(cx + 300.f * i / 0.6f, yh + k / 0.6f, cx + 300.f * i / 10, yh + k / 10, rgb, amax, 0);
 }
-static void sphere(float s)
-{
-	const float cx = 640, cy = 300, R = 196, ct = cosf(-0.28f), st = sinf(-0.28f);
-	float rot = s * 2 * PI / 28;
-	float x0 = 0, y0 = 0, a0 = 0;
-	for (int m = 0; m < 9 + 5; m++)
-		for (int i = 0, n = m < 9 ? 24 : 36; i <= n; i++) {
-			float lat, lon;
-			if (m < 9) lat = -PI / 2 + PI * i / n, lon = m * PI / 9 + rot;
-			else lat = (m - 11) * PI / 6, lon = 2 * PI * i / n + rot;
-			float x = cosf(lat) * cosf(lon), y = sinf(lat), z = cosf(lat) * sinf(lon);
-			float y2 = y * ct - z * st, z2 = y * st + z * ct;
-			float sx = cx + R * x, sy = cy - R * y2, a = 0x12 + (z2 + 1) * 0x1C;
-			if (i) gfx_line(x0, y0, sx, sy, ACID, (int)a0, (int)a);
-			x0 = sx, y0 = sy, a0 = a;
-		}
-}
-
 void splash_scan(void)
 {
 	gfx_alpha(0x09);
@@ -162,22 +110,19 @@ void splash_hud(int x, int y, int w, int h, int len, unsigned c)
 
 void splash_draw(float s)
 {
-	int k = (int)(s / 3) & 3;
 	float in = fmodf(s, 3);
 	gfx_alpha(0x80);
-	splash_floor(s, ACID, 0x40);
-	sphere(s);
-	int cut = in < 0.18f || in > 2.9f; // the glitch at both ends of each variant
-	if (!cut) variant(k, 0, s);
+	splash_floor(s, ACID, 0x40); // no wire sphere: the logo is an opaque picture on the plain background
+	int cut = in < 0.18f || in > 2.9f; // a glitch every 3 s
+	if (!cut) logo(0);
 	else {
 		static const signed char off[5] = {-10, 7, -4, 9, -6};
-		int f = (int)(s * 60), top = variant_top[k] - 10, h = (variant_bot[k] - variant_top[k] + 20) / 5;
-		gfx_scissor(0, 0, GFX_W - 1, top - 1), variant(k, 0, s);
+		int f = (int)(s * 60), top = 226, h = 148 / 5;
 		for (int b = 0; b < 5; b++) {
 			gfx_scissor(0, top + b * h, GFX_W - 1, top + (b + 1) * h - 1);
-			variant(k, off[(b + f) % 5], s);
+			logo(off[(b + f) % 5]);
 		}
-		gfx_scissor(0, top + 5 * h, GFX_W - 1, GFX_H - 1), variant(k, 0, s);
+		gfx_scissor(0, top + 5 * h, GFX_W - 1, GFX_H - 1), logo(0);
 		gfx_scissor(0, 0, GFX_W - 1, GFX_H - 1);
 		if (in < 0.05f) gfx_alpha(0x0C), gfx_rect(0, 0, GFX_W, GFX_H, FG), gfx_alpha(0x80); // a 3-frame flash on the cut in
 	}
@@ -199,7 +144,7 @@ void splash_draw(float s)
 	splash_hud(24, 24, GFX_W - 48, GFX_H - 48, 28, ACID);
 	gfx_tracking(1);
 	char ver[24];
-	snprintf(ver, sizeof(ver), "NULD %s", splash_ver);
+	snprintf(ver, sizeof(ver), "N-MODDING OPL · NULD %s", splash_ver);
 	gfx_text(&gfx_font_mono, 64, 30, ver, MUTED);
 	const char *r = "EE R5900 · 294.912 MHz";
 	gfx_text(&gfx_font_mono, GFX_W - 64 - gfx_text_width(&gfx_font_mono, r), 30, r, MUTED);

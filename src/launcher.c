@@ -54,6 +54,17 @@ static void loader(void *arg) // lower priority than the render thread: runs whi
 	stage = 2;
 	clock_t c0 = clock();
 	if (usb) {
+		// Neutrino on a memory card wins over the one next to the launcher; NDIR follows it (modules, config)
+		for (int slot = 0; slot < 2; slot++) {
+			char mc[40];
+			snprintf(mc, sizeof(mc), "mc%d:/neutrino/neutrino.elf", slot);
+			FILE *m = fopen(mc, "rb");
+			if (!m) continue;
+			fclose(m);
+			snprintf(NDIR, sizeof(NDIR), "mc%d:/neutrino", slot);
+			snprintf(NEUTRINO, sizeof(NEUTRINO), "%s", mc);
+			break;
+		}
 		FILE *f = fopen(NEUTRINO, "rb");
 		neutrino = f != NULL;
 		if (f) { // the NULD fork's usage text names -igrexit; the official build would reject the option

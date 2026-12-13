@@ -198,20 +198,33 @@ void art_import(void)
 	mkdir(path, 0777);
 	for (int i = 1; i < ncv; i++) {
 		if (has_cover(i)) continue;
+		int ps1 = cv[i].kind == K_PS1; // PS1 art has its own folder, ART2, apart from PS2's ART
 		if (*cv[i].serial) // dash form back to OPL's: SLUS-20946 -> SLUS_209.46
 			snprintf(name, sizeof(name), "%.4s_%.3s.%.2s", cv[i].serial, cv[i].serial + 5, cv[i].serial + 8);
 		else if (cv[i].kind == K_APP) // ponytail: a server app's URL-quoted name only matches without spaces
 			snprintf(name, sizeof(name), "%s", strrchr(cv[i].path, '/') + 1);
+		else if (ps1) *name = 0; // no serial: by file name only
 		else continue;
+		// PS1 names tried in order: serial, XX.<name>.ELF (as OPL lists POPStarter games), <name> of the .VCD
+		char alt[2][88] = {"", ""};
+		if (ps1) {
+			const char *vcd = strrchr(cv[i].path, '/') + 1;
+			int len = (int)strlen(vcd) - 4; // without ".VCD"
+			snprintf(alt[0], sizeof(alt[0]), "XX.%.*s.ELF", len, vcd);
+			snprintf(alt[1], sizeof(alt[1]), "%.*s", len, vcd);
+		}
+		const char *ids[3] = {name, alt[0], alt[1]};
 		const char *roots[2] = {homedev, src[(int)cv[i].src].root};
 		FILE *f = NULL;
 		for (int r = 0; r < 2 && !f; r++)
-			for (int e = 0; e < 2 && !f; e++) {
+			for (int e = 0; e < 6 && !f; e++) {
+				const char *id = ids[e / 2];
+				if (!*id) continue;
 				if (r && (!strcmp(roots[1], homedev) || src[(int)cv[i].src].type == SRC_HDL || on_catalog(i))) break; // not mounted
-				snprintf(path, sizeof(path), "%s/ART/%s_COV.%s", roots[r], name, e ? "jpg" : "png");
+				snprintf(path, sizeof(path), "%s/%s/%s_COV.%s", roots[r], ps1 ? "ART2" : "ART", id, e % 2 ? "jpg" : "png");
 				f = fopen(path, "rb");
 			}
-		if (!f && on_catalog(i) && (net || (net = malloc(max)))) { // the server's ART/ (name URL-quoted for apps)
+		if (!f && !ps1 && on_catalog(i) && (net || (net = malloc(max)))) { // the server's ART/ (name URL-quoted for apps)
 			int st = 0, body, len;
 			for (int e = 0; e < 2 && st != 200; e++) {
 				snprintf(path, sizeof(path), "/art/%s_COV.%s", name, e ? "jpg" : "png");
