@@ -56,6 +56,34 @@ static int count_dir(const char *root, const char *dir, const char *ext)
 
 unsigned src_want; // config [juegos] origen (phase 14)
 
+// Ember (github.com/Gageformer/Ember): a PS1 game is a folder EMBER/games/<name>/ with a .cue or .bin, on the USB
+static int scan_ember(int n)
+{
+	struct dirent *e, *g;
+	char path[300];
+	snprintf(path, sizeof(path), "%s/EMBER/games", homedev);
+	DIR *d = opendir(path);
+	while (d && (e = readdir(d)) && n < MAXC) {
+		if (e->d_name[0] == '.') continue;
+		done_n++;
+		snprintf(path, sizeof(path), "%s/EMBER/games/%s", homedev, e->d_name);
+		DIR *in = opendir(path);
+		int disc = 0;
+		while (in && !disc && (g = readdir(in))) disc = has_ext(g->d_name, ".cue") || has_ext(g->d_name, ".bin");
+		if (in) closedir(in);
+		if (!disc) continue;
+		if (snprintf(cv[n].path, sizeof(cv[n].path), "EMBER/games/%s", e->d_name) >= (int)sizeof(cv[n].path)) continue;
+		char raw[16];
+		memset(cv[n].serial, 0, sizeof(cv[n].serial));
+		if (name_serial(e->d_name, raw)) serial_dash(raw, cv[n].serial);
+		snprintf(cv[n].title, sizeof(cv[n].title), "%s", e->d_name);
+		cv[n].kind = K_PS1, cv[n].cd = 0, cv[n].src = 0;
+		n++;
+	}
+	if (d) closedir(d);
+	return n;
+}
+
 static int scan_dir(int s, int k, int n) // ISOs (k 0 DVD, 1 CD) or VCDs (2 POPS, the USB only) of source s from cv[n]
 {
 	static const char *dirs[3] = {"DVD", "CD", "POPS"};
@@ -179,6 +207,7 @@ void load_games(void) // PS2 ISOs of every source, PS1 VCDs and apps of the USB:
 	cv[0].kind = K_DISC, cv[0].disc = D_NONE;
 	snprintf(cv[0].title, sizeof(cv[0].title), _("No disc"));
 	total_n = (src[0].type == SRC_USB ? count_dir(homedev, "POPS", ".vcd") : 0) + count_dir(homedev, "APPS", NULL);
+	if (src[0].type == SRC_USB) total_n += count_dir(homedev, "EMBER/games", NULL);
 	for (int s = 0; s < nsrc; s++)
 		if (src[s].type != SRC_HDL && !(src[s].type == SRC_UDPFS && udpfs_cat) && (s || src_want & 1u << src[0].type))
 			total_n += count_dir(src[s].root, "DVD", ".iso") + count_dir(src[s].root, "CD", ".iso");
@@ -202,6 +231,7 @@ void load_games(void) // PS2 ISOs of every source, PS1 VCDs and apps of the USB:
 			apps[fread(apps, 1, sizeof(apps) - 1, f)] = 0, fclose(f);
 			for (int i = n0; i < n; i++) pops_title(apps, strrchr(cv[i].path, '/') + 1, cv[i].title, sizeof(cv[i].title));
 		}
+		n = scan_ember(n);
 	}
 	snprintf(path, sizeof(path), "%s/APPS", homedev);
 	DIR *d = opendir(path);

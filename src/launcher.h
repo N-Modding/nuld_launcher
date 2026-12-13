@@ -73,6 +73,7 @@
 // root (src[e.src].root; the USB is mass0:), or the partition name for HD Loader; big/small = covers/<serial>.c16 /
 // _s.c16 on the USB, NULL = drawn card
 enum { K_PS2, K_PS1, K_APP, K_DISC };
+#define is_ember(i) (!strncmp(cv[i].path, "EMBER/", 6)) // a K_PS1 entry that Ember starts, not POPStarter
 typedef struct {
 	char title[64], serial[16], path[160], boot[64]; // boot: disc only, the SYSTEM.CNF BOOT2 path / PS1 file name
 	char hash[33];                                     // RetroAchievements hash: the catalog's (phase 17) or computed

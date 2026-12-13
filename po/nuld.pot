@@ -282,6 +282,10 @@ msgid "Neutrino missing: copy it to the neutrino/ folder"
 msgstr ""
 
 #: src/launch.c
+msgid "ember.elf and bios.bin missing in mass0:/EMBER/"
+msgstr ""
+
+#: src/launch.c
 msgid "POPSTARTER.ELF and POPS_IOX.PAK missing in mass0:/POPS/"
 msgstr ""
 

@@ -210,7 +210,7 @@ void art_import(void)
 		char alt[3][88] = {"", "", ""};
 		if (ps1) {
 			const char *vcd = strrchr(cv[i].path, '/') + 1;
-			int len = (int)strlen(vcd) - 4; // without ".VCD"
+			int len = (int)strlen(vcd) - (is_ember(i) ? 0 : 4); // without ".VCD"; Ember: the folder's name
 			snprintf(alt[0], sizeof(alt[0]), "XX.%.*s.ELF", len, vcd);
 			snprintf(alt[1], sizeof(alt[1]), "%.*s.ELF", len, vcd);
 			snprintf(alt[2], sizeof(alt[2]), "%.*s", len, vcd);

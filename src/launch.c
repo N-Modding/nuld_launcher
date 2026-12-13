@@ -10,11 +10,14 @@
 #include "home.h"
 
 #define POPSTARTER "mass0:/POPS/POPSTARTER.ELF" // PS1 games only with NULD on the USB (POPStarter reads mass:)
+#define EMBER "mass0:/EMBER/ember.elf"
 
 
 const char *launch_problem(int i) // why X cannot start entry i, or NULL (shown as a toast)
 {
 	if (cv[i].kind == K_PS2 && !neutrino) return _("Neutrino missing: copy it to the neutrino/ folder");
+	if (cv[i].kind == K_PS1 && is_ember(i))
+		return exists(EMBER) && exists("mass0:/EMBER/bios.bin") ? NULL : _("ember.elf and bios.bin missing in mass0:/EMBER/");
 	if (cv[i].kind == K_PS1 && (!exists(POPSTARTER) || !exists("mass0:/POPS/POPS_IOX.PAK")))
 		return _("POPSTARTER.ELF and POPS_IOX.PAK missing in mass0:/POPS/");
 	if (cv[i].kind == K_DISC && (cv[i].disc == D_NONE || cv[i].disc == D_READING)) return _("No disc ready");
@@ -106,7 +109,7 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 		if (T->flags & TF_MARK) splash_mark(640, 278, 28, TEXT, ACID); // the others put a light of their own there
 		text_c(&gfx_font_title, 340, cv[i].title, TEXT);
 		gfx_tracking(3);
-		text_c(&gfx_font_mono, 400, how[(int)cv[i].kind], LABEL);
+		text_c(&gfx_font_mono, 400, how[cv[i].kind == K_PS1 && is_ember(i) ? K_APP : (int)cv[i].kind], LABEL);
 		if (ra_game_ok(i) && neutrino_ra && ra_state[i] <= RA_SET) // phase 16: X does not wait for the achievements
 			text_c(&gfx_font_mono, 430, ra_state[i] == RA_SET ? _("WITH ACHIEVEMENTS") : _("NO ACHIEVEMENTS: NO ANSWER YET"),
 			       ra_state[i] == RA_SET ? ACID : LABEL);
@@ -139,8 +142,13 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 		return;
 	}
 	if (cv[i].kind != K_PS2) { // loader argv: the file, then the program's argv
-		char *argv[2] = {file, arg0};
-		if (cv[i].kind == K_PS1) { // POPStarter finds <name>.VCD from an argv[0] of mass:/POPS/XX.<name>.ELF
+		char *argv[3] = {file, arg0, NULL};
+		int argc = 2;
+		if (cv[i].kind == K_PS1 && is_ember(i)) { // ember.elf <game folder>, with its full path as argv[0]
+			snprintf(file, sizeof(file), "%s", EMBER);
+			snprintf(arg0, sizeof(arg0), "%s", EMBER);
+			argv[argc++] = cv[i].path + 12; // after "EMBER/games/"
+		} else if (cv[i].kind == K_PS1) { // POPStarter finds <name>.VCD from an argv[0] of mass:/POPS/XX.<name>.ELF
 			char name[160];
 			snprintf(name, sizeof(name), "%s", cv[i].path + 5); // after "POPS/"
 			name[strlen(name) - 4] = 0;                          // without ".VCD"
@@ -152,7 +160,7 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 		}
 		printf("launch: %s as %s\n", file, arg0);
 		gfx_shutdown();
-		run_loader(2, argv);
+		run_loader(argc, argv);
 		printf("launch failed\n");
 		return;
 	}
